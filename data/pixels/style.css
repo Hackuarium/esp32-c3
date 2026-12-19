@@ -287,7 +287,8 @@ input[type="range"]::-webkit-slider-thumb {
   cursor: pointer;
 }
 
-#models button {
+#models button,
+#warmModels button {
   min-height: 60px;
   margin: 5px;
   border: 2px solid rgba(255, 255, 255, 0.2);
@@ -295,7 +296,8 @@ input[type="range"]::-webkit-slider-thumb {
   transition: transform 0.2s ease;
 }
 
-#models button:hover {
+#models button:hover,
+#warmModels button:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
@@ -374,24 +376,45 @@ input[type="range"]::-webkit-slider-thumb {
   color: black;
 }
 
-/* Enhanced Background Color Buttons */
-.color-squares {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  padding: 15px;
+/* With a fixed color the events and the background share it */
+.fixed-color-only,
+.fixed-color .free-color-only {
+  display: none;
 }
 
-.color-square {
-  min-height: 50px;
-  border-radius: 8px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+.fixed-color .fixed-color-only {
+  display: block;
+}
+
+.more-colors {
+  padding: 0 15px 15px;
+}
+
+.more-colors summary {
+  padding: 10px 0;
+  font-weight: 500;
   cursor: pointer;
-  transition: transform 0.2s ease;
 }
 
-.color-square:hover {
-  transform: scale(1.05);
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.color-grid button {
+  min-height: 40px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+}
+
+.any-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  cursor: pointer;
 }
 
 .color-select {
@@ -472,16 +495,13 @@ input[type="range"]::-webkit-slider-thumb {
     min-height: 50px;
   }
 
-  #models button {
+  #models button,
+  #warmModels button {
     min-height: 80px; /* Even taller on mobile for better touch targets */
   }
 
   .color-button {
     min-height: 70px;
-  }
-
-  .color-square {
-    min-height: 60px;
   }
 
   input[type="range"] {

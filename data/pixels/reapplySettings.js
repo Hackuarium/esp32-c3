@@ -1,4 +1,6 @@
 export async function reapplySettings(cachedParameters) {
+  const colorModel = cachedParameters.find((p) => p.code === "BE");
+  document.body.classList.toggle("fixed-color", colorModel?.value === 0);
   const elements = document.querySelectorAll("[data-label]");
   for (const element of elements) {
     const codes = element.getAttribute("data-label").split(",");

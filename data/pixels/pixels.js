@@ -1,4 +1,7 @@
-import { reapplySettings, color12ToHex } from "./reapplySettings.js";
+import { reapplySettings, color12ToHex } from "./reapplySettings.js?v=2";
+
+// BH of a lit background: dim enough for the events to stand out
+const BACKGROUND_BRIGHTNESS = 32;
 
 export class Pixels {
   constructor() {
@@ -107,13 +110,7 @@ export class Pixels {
         const isRGB = event.target.getAttribute("data-rgb");
         const labels = event.target.getAttribute("data-label").split(",");
         if (isRGB) {
-          this.sendSlowlyCommand(
-            labels[0] +
-              value
-                .match(/[A-Za-z0-9]{2}/g)
-                .map((v) => parseInt(v, 16))
-                .join(",")
-          );
+          this.sendSlowlyCommand(labels[0] + hexToRGB(value).join(","));
         } else {
           const color = colorHexTo12(value);
           this.sendSlowlyCommand(
@@ -219,8 +216,58 @@ export class Pixels {
   getSchedule() {
     getSchedule(this);
   }
-  addColorModelsButtons(models) {
-    const modelsElement = document.getElementById("models");
+  getValue(code) {
+    return this.parameters.find((parameter) => parameter.code === code)?.value;
+  }
+
+  /**
+   * Gives the 8 colors of the line the same value, on 12 bits.
+   * @param {string} hex - `#rrggbb`
+   */
+  setLineColor(hex) {
+    const color = colorHexTo12(hex);
+    const colors = [color, color, color, color].join(",");
+    this.sendSlowlyCommand("BP" + colors + ",BV" + colors);
+  }
+
+  /**
+   * Gives the drops or the comets any color.
+   * The LEDs then use that color for the background too, so a background that
+   * was black stays black by turning its brightness off.
+   * @param {string} hex - `#rrggbb`
+   */
+  setEventColor(hex) {
+    const isLit =
+      this.getValue("BH") > 0 &&
+      (this.getValue("BE") === 0 ||
+        this.getValue("BK") > 0 ||
+        this.getValue("BL") > 0 ||
+        this.getValue("BM") > 0);
+    this.sendSlowlyCommand(
+      "BE0,BK" + hexToRGB(hex).join(",") + (isLit ? "" : ",BH0")
+    );
+  }
+
+  /**
+   * Gives the background a color, and lights it.
+   * @param {string} hex - `#rrggbb`
+   */
+  setBackgroundColor(hex) {
+    this.sendSlowlyCommand(
+      "BH" + BACKGROUND_BRIGHTNESS + ",BK" + hexToRGB(hex).join(",")
+    );
+  }
+
+  /**
+   * Lights the background without touching its color, 0 for a black one.
+   * @param {number} [brightness=32]
+   */
+  setBackgroundBrightness(brightness = BACKGROUND_BRIGHTNESS) {
+    this.sendSlowlyCommand("BH" + brightness);
+  }
+
+  addColorModelsButtons(models, id = "models") {
+    const modelsElement = document.getElementById(id);
     if (!models || !modelsElement) return;
     for (const model of models) {
       const colors = model.map((color) => color12ToHex(color)).join(",");
@@ -357,8 +404,12 @@ async function sendFunction() {
   }
   document.getElementById("result").value = results.join("\n");
 }
+function hexToRGB(value) {
+  return value.match(/[A-Za-z0-9]{2}/g).map((v) => parseInt(v, 16));
+}
+
 function colorHexTo12(value) {
-  const rgb = value.match(/[A-Za-z0-9]{2}/g).map((v) => parseInt(v, 16));
+  const rgb = hexToRGB(value);
   const color =
     ((rgb[0] >> 4) << 8) + ((rgb[1] >> 4) << 4) + ((rgb[2] >> 4) << 0);
   return color;

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="2025" />
 <link rel="manifest" href="../icon/site.webmanifest" />
 
-    <link href="style.css" rel="stylesheet" />
+    <link href="style.css?v=2" rel="stylesheet" />
     <title>Christmas Lights Control</title>
     <script>
       function openTab(evt, tabName) {
@@ -58,7 +58,11 @@
       <div id="LineMode" class="tabcontent">
         <section class="control-section">
           <h2>🎨 Select Color Model</h2>
+          <h3>Warm colors</h3>
+          <div class="preset-grid" id="warmModels"></div>
+          <h3>Other colors</h3>
           <div class="preset-grid" id="models"></div>
+          <div data-palette="line"></div>
         </section>
 
   
@@ -143,16 +147,16 @@
         <section class="control-section">
           <h2>🌟 Preset Effects</h2>
           <div class="preset-grid">
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,10,1,BK0,128,9,BO2')">
+            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,10,1,32,BK0,128,9,BO2')">
               <span class="icon">🎄</span> Green Christmas
             </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,2,0,BK255,255,255,BO2')">
+            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,2,0,32,BK255,255,255,BO2')">
               <span class="icon">❄️</span> White Christmas
             </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB1,17,1,17,1,0,BK0,17,255,BO2')">
+            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB1,17,1,17,1,0,32,BK0,17,255,BO2')">
               <span class="icon">💫</span> Blue Magic
             </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB5,20,1,0,10,6,BK255,255,255')">
+            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB5,20,1,0,10,6,32,BK255,255,255')">
               <span class="icon">⚡</span> White Flash
             </button>
             <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB4,17,1,7,2,2,BK0,0,0,BO2')">
@@ -166,6 +170,9 @@
 
         <section class="control-section">
           <h2>🎨 Color Selection</h2>
+          <h3>Warm colors</h3>
+          <div data-palette="event"></div>
+          <h3>Other colors</h3>
           <div data-only-http>
             <select data-label="BE" class="color-select">
               <option value="0">Fixed</option>
@@ -244,16 +251,7 @@
   
               <div class="background-control">
                 <h3>Background Color</h3>
-                <div class="color-squares" data-only-mqtt>
-                  <button class="color-square black" onclick="pixels.sendSlowlyCommand('BK0,0,0,0')"></button>
-                  <button class="color-square red" onclick="pixels.sendSlowlyCommand('BK255,0,0')"></button>
-                  <button class="color-square green" onclick="pixels.sendSlowlyCommand('BK0,255,0')"></button>
-                  <button class="color-square blue" onclick="pixels.sendSlowlyCommand('BK0,0,255')"></button>
-                  <button class="color-square yellow" onclick="pixels.sendSlowlyCommand('BK255,255,0')"></button>
-                  <button class="color-square violet" onclick="pixels.sendSlowlyCommand('BK255,0,255')"></button>
-                  <button class="color-square cyan" onclick="pixels.sendSlowlyCommand('BK0,255,255')"></button>
-                  <button class="color-square white" onclick="pixels.sendSlowlyCommand('BK255,255,255')"></button>
-                </div>
+                <div data-palette="background" data-only-mqtt></div>
                  <div data-only-http>
                   <input type="color" data-rgb="true" data-label="BK,BL,BM" class="background-picker" />
                 </div> 
@@ -276,7 +274,7 @@
                 <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB3,20,3,9,4,8,BK0,0,0,BO5')">
                   <span class="icon">🌠</span>Crossing small 
                 </button>
-                <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB0,19,3,17,5,5,BK0,255,17,BO1')">
+                <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB0,19,3,17,5,5,32,BK0,255,17,BO1')">
                   <span class="icon">🌲</span> Green Background
                 </button>
               </div>
@@ -284,6 +282,9 @@
     
             <section class="control-section">
               <h2>🎨 Color Selection</h2>
+              <h3>Warm colors</h3>
+              <div data-palette="event"></div>
+              <h3>Other colors</h3>
               <div data-only-http>
                 <select data-label="BE" class="color-select">
                   <option value="0">Fixed</option>
@@ -380,16 +381,7 @@
                   </div>
                 <div class="background-control">
                 <h3>Background Color</h3>
-                <div class="color-squares" data-only-mqtt>
-                  <button class="color-square black" onclick="pixels.sendSlowlyCommand('BK0,0,0,0')"></button>
-                  <button class="color-square red" onclick="pixels.sendSlowlyCommand('BK255,0,0')"></button>
-                  <button class="color-square green" onclick="pixels.sendSlowlyCommand('BK0,255,0')"></button>
-                  <button class="color-square blue" onclick="pixels.sendSlowlyCommand('BK0,0,255')"></button>
-                  <button class="color-square yellow" onclick="pixels.sendSlowlyCommand('BK255,255,0')"></button>
-                  <button class="color-square violet" onclick="pixels.sendSlowlyCommand('BK255,0,255')"></button>
-                  <button class="color-square cyan" onclick="pixels.sendSlowlyCommand('BK0,255,255')"></button>
-                  <button class="color-square white" onclick="pixels.sendSlowlyCommand('BK255,255,255')"></button>
-                </div>
+                <div data-palette="background" data-only-mqtt></div>
                  <div data-only-http>
                   <input type="color" data-rgb="true" data-label="BK,BL,BM" class="background-picker" />
                 </div> 
@@ -400,13 +392,13 @@
                 <section class="control-section">
                   <h2>🎵 Disco Effects</h2>
                   <div class="preset-grid">
-                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB6,18,1,7,4,10,BK127,63,0,BO1')">
+                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB6,18,1,7,4,10,32,BK127,63,0,BO1')">
                       <span class="icon">⚡</span> Rain Fast
                     </button>
-                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB5,18,1,7,3,8,BK127,63,0,BO1')">
+                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB5,18,1,7,3,8,32,BK127,63,0,BO1')">
                       <span class="icon">💫</span> Rain Medium
                     </button>
-                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB4,18,1,7,3,3,BK127,63,0,BO1')">
+                    <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB4,18,1,7,3,3,32,BK127,63,0,BO1')">
                       <span class="icon">🌧️</span> Rain Slow
                     </button>
                     <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB7,20,11,7,10,7,BK127,63,0,BO1')">
@@ -512,10 +504,13 @@ CS: Wifi mode - 0: STA, 1: AP, 2: STA 30s then AP
 </script>              
 
               <script type="module">
-                import { Pixels } from "./pixels.js";
+                import { Pixels } from "./pixels.js?v=2";
+                import { addPalettes, WARM_MODELS } from "./colors.js";
                 const pixels = new Pixels();
                 window.pixels = pixels;
-                const parameters = await pixels.getParameters();
+                addPalettes(pixels);
+                pixels.addColorModelsButtons(WARM_MODELS, "warmModels");
+                const parameters = await pixels.getParameters().catch(() => []);
         
                 const models = [
                   [0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000, 0x000],
@@ -538,8 +533,8 @@ CS: Wifi mode - 0: STA, 1: AP, 2: STA 30s then AP
                 ];
                 pixels.addColorModelsButtons(models);
         
-                const bd = parameters.find((p) => p.code === "BD") || { value: 1 }; // PARAM_CURRENT_PROGRAM
-                const element = document.querySelector('[data-program*="BD' + bd.value + ',"]');
+                const bd = parameters.find((p) => p.code === "BD"); // PARAM_CURRENT_PROGRAM, unknown when the settings cannot be read
+                const element = bd && document.querySelector('[data-program*="BD' + bd.value + ',"]');
                 element?.click();
 
                 // after 5 minutes we remove the page and add a button to reload it
