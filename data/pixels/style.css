@@ -185,9 +185,18 @@ h3 {
 
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 15px;
   margin: 20px 0;
+}
+
+/* A preset made from presets.js shows its colors as a strip */
+.preset-button.colored {
+  padding-bottom: calc(0.5em + 10px);
+  border-radius: 8px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 10px;
 }
 
 .color-picker-group {

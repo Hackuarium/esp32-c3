@@ -1,7 +1,8 @@
 import { reapplySettings, color12ToHex } from "./reapplySettings.js?v=2";
 
-// BH of a lit background: dim enough for the events to stand out
-const BACKGROUND_BRIGHTNESS = 32;
+// BH of a lit background: dim enough for the events to stand out, but not so
+// dim that only the red of a warm color is left when the lights are at 8
+const BACKGROUND_BRIGHTNESS = 64;
 
 export class Pixels {
   constructor() {
@@ -260,7 +261,7 @@ export class Pixels {
 
   /**
    * Lights the background without touching its color, 0 for a black one.
-   * @param {number} [brightness=32]
+   * @param {number} [brightness=64]
    */
   setBackgroundBrightness(brightness = BACKGROUND_BRIGHTNESS) {
     this.sendSlowlyCommand("BH" + brightness);

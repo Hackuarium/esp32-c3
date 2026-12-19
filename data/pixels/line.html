@@ -57,6 +57,11 @@
       </div>
       <div id="LineMode" class="tabcontent">
         <section class="control-section">
+          <h2>🎄 Preset Effects</h2>
+          <div class="preset-grid" data-presets="line"></div>
+        </section>
+
+        <section class="control-section">
           <h2>🎨 Select Color Model</h2>
           <h3>Warm colors</h3>
           <div class="preset-grid" id="warmModels"></div>
@@ -146,26 +151,7 @@
       <div id="RainMode" class="tabcontent">
         <section class="control-section">
           <h2>🌟 Preset Effects</h2>
-          <div class="preset-grid">
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,10,1,32,BK0,128,9,BO2')">
-              <span class="icon">🎄</span> Green Christmas
-            </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB2,17,1,7,2,0,32,BK255,255,255,BO2')">
-              <span class="icon">❄️</span> White Christmas
-            </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB1,17,1,17,1,0,32,BK0,17,255,BO2')">
-              <span class="icon">💫</span> Blue Magic
-            </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB5,20,1,0,10,6,32,BK255,255,255')">
-              <span class="icon">⚡</span> White Flash
-            </button>
-            <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB4,17,1,7,2,2,BK0,0,0,BO2')">
-              <span class="icon">☔️</span> Color rain
-            </button>
-             <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB3,17,1,8,2,1,BK0,0,0,BO2')">
-              <span class="icon">️🎨</span> Painting  
-            </button>
-          </div>
+          <div class="preset-grid" data-presets="rain"></div>
         </section>
 
         <section class="control-section">
@@ -270,14 +256,7 @@
         <div id="CometMode" class="tabcontent">
             <section class="control-section">
               <h2>✨ Preset Effects</h2>
-              <div class="preset-grid">
-                <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB3,20,3,9,4,8,BK0,0,0,BO5')">
-                  <span class="icon">🌠</span>Crossing small 
-                </button>
-                <button class="preset-button" onclick="pixels.sendSlowlyCommand('BB0,19,3,17,5,5,32,BK0,255,17,BO1')">
-                  <span class="icon">🌲</span> Green Background
-                </button>
-              </div>
+              <div class="preset-grid" data-presets="comet"></div>
             </section>
     
             <section class="control-section">
@@ -506,8 +485,10 @@ CS: Wifi mode - 0: STA, 1: AP, 2: STA 30s then AP
               <script type="module">
                 import { Pixels } from "./pixels.js?v=2";
                 import { addPalettes, WARM_MODELS } from "./colors.js";
+                import { addPresets } from "./presets.js";
                 const pixels = new Pixels();
                 window.pixels = pixels;
+                addPresets(pixels);
                 addPalettes(pixels);
                 pixels.addColorModelsButtons(WARM_MODELS, "warmModels");
                 const parameters = await pixels.getParameters().catch(() => []);
