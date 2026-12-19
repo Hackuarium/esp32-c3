@@ -13,6 +13,16 @@ const TABS = [
   },
 ];
 
+const STANDARD_COLORS = [
+  "Red",
+  "Green",
+  "Yellow",
+  "Blue",
+  "Violet",
+  "Cyan",
+  "White",
+];
+
 for (const { name, id, program, mode } of TABS) {
   test(`opening the page shows ${name} and sends nothing`, async ({ page }) => {
     const lights = await openLights(page, { settings: { BD: program } });
@@ -144,6 +154,29 @@ test("colors of the drops and of their background", async ({ page }) => {
   );
   expect(errors).toStrictEqual([]);
 });
+
+for (const name of STANDARD_COLORS) {
+  test(`any background with standard lights, ${name}`, async ({ page }) => {
+    const { expectSent } = await openLights(page, {
+      settings: { BD: 3, BE: 0, BH: 64, BK: 255 },
+    });
+    const comet = page.locator("#CometMode");
+    const background = comet.locator("[data-palette=background]");
+    const note = background.getByText("the closest standard color");
+    await expect(note).toBeVisible();
+    await comet
+      .locator(".color-controls[data-only-mqtt]")
+      .getByRole("button", { name, exact: true })
+      .click();
+    await page.clock.runFor(1000);
+    await expect(note).toBeHidden();
+    await expectSent(
+      () =>
+        background.getByRole("button", { name: "Candle", exact: true }).click(),
+      ...published("BH64,BK255,147,41")
+    );
+  });
+}
 
 const CLOSEST_MODELS = [
   { name: "white", color: [255, 200, 130], model: 23 },

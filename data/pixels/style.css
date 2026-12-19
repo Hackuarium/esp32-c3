@@ -270,6 +270,23 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
+.color-group {
+  margin-bottom: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.color-group h3 {
+  margin: 0;
+  padding: 15px 15px 5px;
+}
+
+.color-group .note {
+  margin: 0;
+  padding-bottom: 0;
+}
+
 .color-controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -345,6 +362,13 @@ input[type="range"]::-webkit-slider-thumb {
 
 .fixed-color .fixed-color-only {
   display: block;
+}
+
+.color-separator {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  padding-top: 15px;
+  border-top: 2px solid rgba(255, 255, 255, 0.6);
 }
 
 .more-colors {

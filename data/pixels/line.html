@@ -301,50 +301,64 @@ CS: Wifi mode - 0: STA, 1: AP, 2: STA 30s then AP
 
     <template id="eventColors">
       <h2>🎨 Color Selection</h2>
-      <h3>Warm colors</h3>
-      <div data-palette="event"></div>
-      <h3>Other colors</h3>
-      <div data-only-http>
-        <select data-label="BE" class="color-select">
-          <option value="0">Fixed</option>
-          <option value="1">Orangish</option>
-          <option value="2">Random orangish</option>
-          <option value="3">Greenish</option>
-          <option value="4">Random greenish</option>
-          <option value="5">Violetish</option>
-          <option value="6">Random violetish</option>
-          <option value="7">Rainbow</option>
-          <option value="8">Random rainbow</option>
-          <option value="9">Random</option>
-          <option value="16">Black</option>
-          <option value="17">Red</option>
-          <option value="18">Green</option>
-          <option value="19">Yellow</option>
-          <option value="20">Blue</option>
-          <option value="21">Violet</option>
-          <option value="22">Cyan</option>
-          <option value="23">White</option>
-        </select>
+      <div class="color-group">
+        <h3>Warm and free colors</h3>
+        <p class="note">
+          With these, the background is black or the same color dimmed.
+        </p>
+        <div data-palette="event"></div>
       </div>
-      <div class="color-controls" data-only-mqtt>
-        <button class="color-button orangish" data-command="BE2">
-          Orangish
-        </button>
-        <button class="color-button greenish" data-command="BE4">
-          Greenish
-        </button>
-        <button class="color-button violetish" data-command="BE6">
-          Violetish
-        </button>
-        <button class="color-button rainbow" data-command="BE7">Rainbow</button>
-        <button class="color-button random" data-command="BE9">Random</button>
-        <button class="color-button red" data-command="BE17">Red</button>
-        <button class="color-button green" data-command="BE18">Green</button>
-        <button class="color-button yellow" data-command="BE19">Yellow</button>
-        <button class="color-button blue" data-command="BE20">Blue</button>
-        <button class="color-button violet" data-command="BE21">Violet</button>
-        <button class="color-button cyan" data-command="BE22">Cyan</button>
-        <button class="color-button white" data-command="BE23">White</button>
+      <div class="color-group">
+        <h3>Standard colors</h3>
+        <p class="note">Any background color goes with them.</p>
+        <div data-only-http>
+          <select data-label="BE" class="color-select">
+            <option value="0">Fixed</option>
+            <option value="1">Orangish</option>
+            <option value="2">Random orangish</option>
+            <option value="3">Greenish</option>
+            <option value="4">Random greenish</option>
+            <option value="5">Violetish</option>
+            <option value="6">Random violetish</option>
+            <option value="7">Rainbow</option>
+            <option value="8">Random rainbow</option>
+            <option value="9">Random</option>
+            <option value="16">Black</option>
+            <option value="17">Red</option>
+            <option value="18">Green</option>
+            <option value="19">Yellow</option>
+            <option value="20">Blue</option>
+            <option value="21">Violet</option>
+            <option value="22">Cyan</option>
+            <option value="23">White</option>
+          </select>
+        </div>
+        <div class="color-controls" data-only-mqtt>
+          <button class="color-button orangish" data-command="BE2">
+            Orangish
+          </button>
+          <button class="color-button greenish" data-command="BE4">
+            Greenish
+          </button>
+          <button class="color-button violetish" data-command="BE6">
+            Violetish
+          </button>
+          <button class="color-button rainbow" data-command="BE7">
+            Rainbow
+          </button>
+          <button class="color-button random" data-command="BE9">Random</button>
+          <button class="color-button red" data-command="BE17">Red</button>
+          <button class="color-button green" data-command="BE18">Green</button>
+          <button class="color-button yellow" data-command="BE19">
+            Yellow
+          </button>
+          <button class="color-button blue" data-command="BE20">Blue</button>
+          <button class="color-button violet" data-command="BE21">
+            Violet
+          </button>
+          <button class="color-button cyan" data-command="BE22">Cyan</button>
+          <button class="color-button white" data-command="BE23">White</button>
+        </div>
       </div>
     </template>
   </body>

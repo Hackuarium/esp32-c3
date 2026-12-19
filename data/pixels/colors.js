@@ -134,18 +134,18 @@ function addBackgroundPalette(element, pixels) {
   sameColor.textContent = "Same color, dimmed";
   sameColor.onclick = () => pixels.setBackgroundBrightness();
 
+  // the LEDs have a single free color, for the events and for the background
+  const note = document.createElement("p");
+  note.className = "color-separator fixed-color-only";
+  note.textContent =
+    "The colors below switch the drops or comets to the closest standard color.";
+
   const controls = createNamedColors(BACKGROUND_COLORS, setColor);
-  controls.prepend(black, sameColor);
+  controls.prepend(black, sameColor, note);
 
   const moreColors = createMoreColors(setColor);
   moreColors.append(createPicker(setColor));
-
-  // the LEDs have a single free color, for the events and for the background
-  const note = document.createElement("p");
-  note.className = "note fixed-color-only";
-  note.textContent =
-    "If you pick a color here, the drops or comets switch to the closest standard color.";
-  element.append(note, controls, moreColors);
+  element.append(controls, moreColors);
 }
 
 function createNamedColors(colors, onColor) {
