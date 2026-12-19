@@ -1,3 +1,5 @@
+import { getLineCommand } from "./pixels.js";
+
 /*
  `colors` is only the strip drawn on the button, `command` is what the LEDs get,
  and `lineColors` the 8 colors of 12 bits of the line mode.
@@ -203,6 +205,58 @@ const PRESETS = {
       command: "BB0,19,3,17,5,5,32,BK0,255,17,BO1",
     },
   ],
+  disco: [
+    {
+      icon: "⚡",
+      name: "Rain Fast",
+      command: "BB6,18,1,7,4,10,32,BK127,63,0,BO1",
+    },
+    {
+      icon: "💫",
+      name: "Rain Medium",
+      command: "BB5,18,1,7,3,8,32,BK127,63,0,BO1",
+    },
+    {
+      icon: "🌧️",
+      name: "Rain Slow",
+      command: "BB4,18,1,7,3,3,32,BK127,63,0,BO1",
+    },
+    {
+      icon: "🌈",
+      name: "Color Line Slow",
+      command: "BB7,20,11,7,10,7,BK127,63,0,BO1",
+    },
+    {
+      icon: "↕️",
+      name: "Line Up Down",
+      command: "BB4,20,11,7,10,7,BK127,63,0,BO1",
+    },
+    {
+      icon: "🎨",
+      name: "Color Line Fast",
+      command: "BB2,20,11,0,10,6,0,1,800,255,255,255,0,1",
+    },
+    {
+      icon: "⚡",
+      name: "Strobe Fast",
+      command: "BB7,20,1,0,10,9,0,1,800,255,255,255,0,1",
+    },
+    {
+      icon: "✨",
+      name: "Strobe Medium",
+      command: "BB7,19,1,0,10,8,0,1,800,255,255,255,0,1",
+    },
+    {
+      icon: "🌟",
+      name: "Strobe Slow",
+      command: "BB7,16,1,0,10,6,0,1,800,255,255,255,0,1",
+    },
+    {
+      icon: "🌈",
+      name: "Rainbow",
+      command: "BB7,20,11,7,10,7,BK127,63,0,BO1",
+    },
+  ],
 };
 
 /**
@@ -212,29 +266,28 @@ const PRESETS = {
 export function addPresets(pixels) {
   for (const element of document.querySelectorAll("[data-presets]")) {
     for (const preset of PRESETS[element.dataset.presets]) {
-      const button = document.createElement("button");
-      button.className = "preset-button colored";
-      button.style.backgroundImage =
-        "linear-gradient(to right, " + preset.colors.join(", ") + ")";
-      const icon = document.createElement("span");
-      icon.className = "icon";
-      icon.textContent = preset.icon;
-      button.append(icon, " " + preset.name);
       const command = getPresetCommand(preset);
+      const button = createPresetButton(preset);
       button.onclick = () => pixels.sendSlowlyCommand(command);
       element.append(button);
     }
   }
 }
 
-function getPresetCommand(preset) {
-  const { command, lineColors } = preset;
-  if (!lineColors) return command;
-  return (
-    command +
-    ",BP" +
-    lineColors.slice(0, 4).join(",") +
-    ",BV" +
-    lineColors.slice(4).join(",")
-  );
+function createPresetButton({ icon, name, colors }) {
+  const button = document.createElement("button");
+  button.className = "preset-button";
+  if (colors) {
+    button.classList.add("colored");
+    button.style.backgroundImage = `linear-gradient(to right, ${colors})`;
+  }
+  const iconElement = document.createElement("span");
+  iconElement.className = "icon";
+  iconElement.textContent = icon;
+  button.append(iconElement, " " + name);
+  return button;
+}
+
+function getPresetCommand({ command, lineColors }) {
+  return lineColors ? `${command},${getLineCommand(lineColors)}` : command;
 }

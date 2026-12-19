@@ -1,234 +1,146 @@
-import { reapplySettings, color12ToHex } from "./reapplySettings.js?v=2";
+import { hexToColor12, hexToRGB } from "./convert.js";
+
+// Minimum delay between two commands, in milliseconds
+const THROTTLE = 1000;
 
 // BH of a lit background: dim enough for the events to stand out, but not so
 // dim that only the red of a warm color is left when the lights are at 8
 const BACKGROUND_BRIGHTNESS = 64;
 
+// The color models (BE) of one color or of similar ones, by highest hue
+const FIXED_MODEL = 0;
+const BLACK_MODEL = 16;
+const WHITE_MODEL = 23;
+const HUE_MODELS = [
+  [14, 17], // red
+  [50, 2], // random orangish
+  [75, 19], // yellow
+  [165, 18], // green
+  [200, 22], // cyan
+  [260, 20], // blue
+  [330, 21], // violet
+  [360, 17], // red
+];
+
+/** The settings of the lights, and the way to change them. */
 export class Pixels {
-  constructor() {
-    this.throttle = 1000;
-    this.mqttServers = [];
-    this.mqttTopics = [];
-    this.servers = [];
+  /**
+   * @param {object} options
+   * @param {string[]} options.servers - devices, the settings are read from the first one
+   * @param {string[]} options.mqttServers - when not empty, changes are published there
+   * @param {string[]} options.mqttTopics
+   * @param {(answer: string) => void} options.onAnswer - called after every command
+   */
+  constructor(options) {
+    this.servers = options.servers;
+    this.mqttServers = options.mqttServers;
+    this.mqttTopics = options.mqttTopics;
+    this.onAnswer = options.onAnswer;
     this.parameters = [];
-    this.advanced = false;
-    this.init();
-
-    this.state = this.initState().then(() => {
-      reapplySettings(this.parameters);
-    });
-    this.addListeners();
-
-    // if there is some mqttServers we need to add in the class name 'onlyHTTP' with the property display: none
-    // to hide the mqtt part
-    const style = document.createElement("style");
-    if (this.mqttServers.length > 0 && !this.advanced) {
-      style.innerHTML = "[data-only-http] {display: none}";
-    } else {
-      style.innerHTML = "[data-only-mqtt] {display: none}";
-    }
-    document.head.appendChild(style);
+    this.lastSent = 0;
+    this.timer = undefined;
   }
 
-  isMQTT() {
-    return this.mqttServers.length > 0;
-  }
-
-  async getParameters() {
-    await this.state;
-    return this.parameters;
-  }
-
-  init() {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams) {
-      if (urlParams.get("servers")) {
-        this.servers = urlParams.get("servers").split(",");
-      }
-      if (urlParams.get("mqttTopics")) {
-        this.mqttTopics = urlParams.get("mqttTopics").split(",");
-      }
-      if (urlParams.get("mqttServers")) {
-        this.mqttServers = urlParams.get("mqttServers").split(",");
-      }
-      if (urlParams.get("advanced")) {
-        this.advanced = urlParams.get("advanced") === "true";
-      }
-    }
-    if (this.servers.length === 0) {
-      this.servers.push("/");
-    }
-  }
-
-  // we will always keep in memory the current state
-  async initState() {
-    return this.fetchAllParameters();
-  }
-
-  async fetchAllParameters() {
-    if (this.servers?.length === 0) return;
-    const response = await fetch(this.servers[0] + "command" + "?value=uc");
-    let string = (await response.text()).slice(8); // first 8 symbols is epoch
-    for (let i = 0; i < string.length / 4; i++) {
-      let code = String.fromCharCode(65 + (i % 26));
-      if (i > 25) {
-        code = String.fromCharCode(64 + Math.floor(i / 26)) + code;
-      }
-      // need to deal with uint16 and convert hex to positive or netaive number
-      let value = parseInt(string.slice(i * 4, (i + 1) * 4), 16);
-      if (value > 32767) value -= 65536;
-
-      this.parameters[i] = {
-        i,
+  /**
+   * Reads all the parameters: 8 hexadecimal digits for the time, then 4 for
+   * every parameter, named A to Z, AA to AZ, BA to BZ, ...
+   */
+  async loadSettings() {
+    const response = await fetch(this.servers[0] + "command?value=uc");
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const settings = (await response.text()).trim().slice(8);
+    this.parameters = [];
+    for (let i = 0; i < Math.floor(settings.length / 4); i++) {
+      const prefix = i < 26 ? "" : String.fromCharCode(64 + Math.floor(i / 26));
+      const code = prefix + String.fromCharCode(65 + (i % 26));
+      const value = parseInt(settings.slice(i * 4, (i + 1) * 4), 16);
+      this.parameters.push({
         code,
-        value,
-      };
+        value: value > 32767 ? value - 65536 : value,
+      });
     }
   }
 
-  addListeners() {
-    let elements = document.querySelectorAll('input[type="range"][data-label]');
-    for (let element of elements) {
-      element.oninput = (event) => {
-        const value = event.target.value;
-        const label = event.target.getAttribute("data-label");
-        this.sendSlowlyCommand(label + value);
-      };
-    }
-    elements = document.querySelectorAll("select[data-label]");
-    for (let element of elements) {
-      element.onchange = (event) => {
-        const value = event.target.value;
-        const label = event.target.getAttribute("data-label");
-        this.sendSlowlyCommand(label + value);
-      };
-    }
-    // deal with the color pickers
-    elements = document.querySelectorAll('input[type="color"][data-label]');
-    for (let element of elements) {
-      element.oninput = (event) => {
-        const value = event.target.value;
-        const isRGB = event.target.getAttribute("data-rgb");
-        const labels = event.target.getAttribute("data-label").split(",");
-        if (isRGB) {
-          this.sendSlowlyCommand(labels[0] + hexToRGB(value).join(","));
-        } else {
-          const color = colorHexTo12(value);
-          this.sendSlowlyCommand(
-            labels.map((label) => label + color).join(",")
-          );
-        }
-      };
-    }
-    // listener for number
-    elements = document.querySelectorAll('input[type="number"][data-label]');
-    for (let element of elements) {
-      element.oninput = (event) => {
-        const value = event.target.value;
-        const label = event.target.getAttribute("data-label");
-        this.sendSlowlyCommand(label + value);
-      };
-    }
-  }
-
-  reapplySettings() {
-    reapplySettings(this.parameters);
-  }
-
-  async sendCommand(command, value, options = {}) {
-    const { logResult = true } = options;
-    const results = [];
-
-    if (this.mqttServers.length > 0) {
-      // command must start with uppercase
-      if (command.match(/^[A-Z]/)) {
-        for (const mqttServer of this.mqttServers) {
-          for (let topic of this.mqttTopics) {
-            try {
-              let response = await fetch(
-                mqttServer +
-                  "?topic=" +
-                  encodeURIComponent(topic) +
-                  "&message=" +
-                  encodeURIComponent(command)
-              );
-              results.push(await response.text());
-            } catch (e) {
-              console.log("Can not access: " + mqttServer);
-            }
-          }
-        }
-      }
-    }
-    if (
-      this.servers.length > 0 &&
-      (this.mqttServers.length === 0 || !command.match(/^[A-Z]/))
-    ) {
-      for (let server of this.servers) {
-        try {
-          let response = await fetch(
-            server + "command" + "?value=" + encodeURIComponent(command)
-          );
-          results.push(await response.text());
-        } catch (e) {
-          console.log("Can not access: " + server);
-        }
-      }
-    }
-    this.updateParameters(command);
-    reapplySettings(this.parameters);
-
-    if (logResult) document.getElementById("result").value = results.join("\n");
-    return results.join("\n");
-  }
-
-  updateParameters(command) {
-    if (!command.match(/^[A-Z][A-Z0-9,]+$/)) return;
-    // need to parse something like A12,34,BA1,2,3
-    const parts = command.split(/,(?=[A-Z])/);
-    for (const part of parts) {
-      const label = part.replace(/[0-9,]/g, "");
-      const values = part.replace(/[A-Z]/g, "").split(",");
-      let firstIndex = label.charCodeAt(0) - 65;
-      if (label.length === 2) {
-        firstIndex = 26 + firstIndex * 26 + label.charCodeAt(1) - 65;
-      }
-      for (let i = 0; i < values.length; i++) {
-        if (!this.parameters[firstIndex + i]) continue;
-        this.parameters[firstIndex + i].value = Number(values[i]);
-      }
-    }
-  }
-
-  async sendSlowlyCommand(command, value) {
-    this.lastEvent = this.lastEvent || Date.now();
-    this.throttle = this.throttle || 200;
-    this.timerId && clearTimeout(this.timerId);
-    if (Date.now() - this.lastEvent > this.throttle) {
-      this.lastEvent = Date.now();
-      this.sendCommand(command, value);
-    } else {
-      this.timerId = setTimeout(() => {
-        this.lastEvent = Date.now();
-        this.sendCommand(command, value);
-      }, this.throttle - (Date.now() - this.lastEvent));
-    }
-  }
-  getSchedule() {
-    getSchedule(this);
-  }
+  /** @returns {number | undefined} undefined when the settings are unknown */
   getValue(code) {
     return this.parameters.find((parameter) => parameter.code === code)?.value;
   }
 
+  /** @returns {Array<number | undefined>} */
+  getValues(codes) {
+    const values = [];
+    for (const code of codes) values.push(this.getValue(code));
+    return values;
+  }
+
   /**
-   * Gives the 8 colors of the line the same value, on 12 bits.
-   * @param {string} hex - `#rrggbb`
+   * Sends a command, at most one per second.
+   * In between only the last one is kept, so a moving slider is not a flood.
    */
-  setLineColor(hex) {
-    const color = colorHexTo12(hex);
-    const colors = [color, color, color, color].join(",");
-    this.sendSlowlyCommand("BP" + colors + ",BV" + colors);
+  sendSlowlyCommand(command) {
+    clearTimeout(this.timer);
+    const delay = this.lastSent + THROTTLE - Date.now();
+    this.timer = setTimeout(() => {
+      this.lastSent = Date.now();
+      this.sendCommand(command);
+    }, Math.max(0, delay));
+  }
+
+  async sendCommand(command) {
+    const answers = [];
+    for (const url of this.getURLs(command)) {
+      try {
+        const response = await fetch(url);
+        answers.push(await response.text());
+      } catch {
+        console.log("Can not access: " + url);
+      }
+    }
+    this.updateParameters(command);
+    this.onAnswer(answers.join("\n"));
+  }
+
+  /** Only the uppercase commands, which change a parameter, are published. */
+  getURLs(command) {
+    const message = encodeURIComponent(command);
+    const urls = [];
+    if (this.mqttServers.length > 0 && /^[A-Z]/.test(command)) {
+      for (const server of this.mqttServers) {
+        for (const topic of this.mqttTopics) {
+          urls.push(
+            `${server}?topic=${encodeURIComponent(topic)}&message=${message}`
+          );
+        }
+      }
+    } else {
+      for (const server of this.servers) {
+        urls.push(`${server}command?value=${message}`);
+      }
+    }
+    return urls;
+  }
+
+  /** Applies a command such as `BB2,20,BK255,0,0` to the known parameters. */
+  updateParameters(command) {
+    if (!/^[A-Z]{1,2}-?\d[-A-Z0-9,]*$/.test(command)) return;
+    for (const part of command.split(/,(?=[A-Z])/)) {
+      const code = part.match(/^[A-Z]+/)[0];
+      const values = part.slice(code.length).split(",");
+      const first = this.parameters.findIndex((item) => item.code === code);
+      if (first === -1) continue;
+      for (let i = 0; i < values.length; i++) {
+        const parameter = this.parameters[first + i];
+        if (parameter) parameter.value = Number(values[i]);
+      }
+    }
+  }
+
+  /**
+   * Gives the 8 colors of the line.
+   * @param {number[]} colors - on 12 bits
+   */
+  setLineColors(colors) {
+    this.sendSlowlyCommand(getLineCommand(colors));
   }
 
   /**
@@ -240,23 +152,26 @@ export class Pixels {
   setEventColor(hex) {
     const isLit =
       this.getValue("BH") > 0 &&
-      (this.getValue("BE") === 0 ||
+      (this.getValue("BE") === FIXED_MODEL ||
         this.getValue("BK") > 0 ||
         this.getValue("BL") > 0 ||
         this.getValue("BM") > 0);
-    this.sendSlowlyCommand(
-      "BE0,BK" + hexToRGB(hex).join(",") + (isLit ? "" : ",BH0")
-    );
+    this.sendSlowlyCommand(`BE0,BK${hexToRGB(hex)}${isLit ? "" : ",BH0"}`);
   }
 
   /**
    * Gives the background a color, and lights it.
+   * Events of a fixed color would take it too, they get the closest color model
+   * instead.
    * @param {string} hex - `#rrggbb`
    */
   setBackgroundColor(hex) {
-    this.sendSlowlyCommand(
-      "BH" + BACKGROUND_BRIGHTNESS + ",BK" + hexToRGB(hex).join(",")
-    );
+    let command = `BH${BACKGROUND_BRIGHTNESS},BK${hexToRGB(hex)}`;
+    if (this.getValue("BE") === FIXED_MODEL) {
+      const eventColor = this.getValues(["BK", "BL", "BM"]);
+      command = `BE${getClosestModel(eventColor)},${command}`;
+    }
+    this.sendSlowlyCommand(command);
   }
 
   /**
@@ -266,158 +181,26 @@ export class Pixels {
   setBackgroundBrightness(brightness = BACKGROUND_BRIGHTNESS) {
     this.sendSlowlyCommand("BH" + brightness);
   }
-
-  addColorModelsButtons(models, id = "models") {
-    const modelsElement = document.getElementById(id);
-    if (!models || !modelsElement) return;
-    for (const model of models) {
-      const colors = model.map((color) => color12ToHex(color)).join(",");
-      const button = document.createElement("button");
-      button.setAttribute("class", "text-xl w-1/4 h-8 text-white");
-      button.style.setProperty(
-        "background-image",
-        "linear-gradient(to right, " + colors + ")"
-      );
-      button.onmousedown = async () => {
-        await this.sendSlowlyCommand(
-          "BP" +
-            model.slice(0, 4).join(",") +
-            ",BV" +
-            model.slice(4, 8).join(",")
-        );
-      };
-      modelsElement.append(button);
-    }
-  }
-
-  async getCurrentLineColor() {
-    let parameters = this.parameters.slice(52).map((p) => p.value);
-    const colors =
-      "[" +
-      parameters
-        .slice(15, 19)
-        .concat(parameters.slice(21, 25))
-        .map((value) => "0x" + ("000" + value.toString(16)).slice(-3))
-        .join(", ") +
-      "],";
-    document.getElementById("result").value = colors;
-    // [0xf00, 0x0f0, 0x00f, 0x000 ,0xf00, 0x0f0, 0x00f, 0x000 ],
-
-    return colors;
-  }
-
-  async getCurrentSettings() {
-    let parameters = this.parameters.slice(52).map((p) => p.value);
-    const common =
-      ",BK" + parameters.slice(10, 13).join(",") + ",BO" + parameters[14];
-    const withIntensities = "BA" + parameters.slice(0, 8).join(",") + common;
-    const withoutIntensities = "BB" + parameters.slice(1, 7).join(",") + common;
-    document.getElementById(
-      "result"
-    ).value = `With intensities: ${withIntensities}\nWithout intensities: ${withoutIntensities}`;
-    return withIntensities;
-  }
 }
 
-function download(data) {
-  const blob = new Blob([data], { type: "text/csv" });
-  const elem = window.document.createElement("a");
-  elem.href = window.URL.createObjectURL(blob);
-  elem.download = Date.now() + ".csv";
-  document.body.appendChild(elem);
-  elem.click();
-  document.body.removeChild(elem);
+/**
+ * The command of the 8 colors of the line, stored in BP to BS and BV to BY.
+ * @param {number[]} colors - on 12 bits
+ */
+export function getLineCommand(colors) {
+  return `BP${colors.slice(0, 4)},BV${colors.slice(4, 8)}`;
 }
 
-async function updateGIFList() {
-  const results = await sendSlowlyCommand("fd");
-  const lines = results
-    .split("\n")
-    .filter((line) => line.includes(".gif") && !line.includes("weather"));
-  const gifs = lines.map((line) => {
-    const fields = line.trim().split(" ");
-    return {
-      size: fields[0],
-      filename: fields[1],
-      name: fields[1].replace(/.*\//, ""),
-    };
-  });
-  const buttons = gifs
-    .map((gif) => `<button value="${gif.filename}">${gif.name}</button>`)
-    .join("");
-  document.getElementById("gifButtons").innerHTML = buttons;
-  setGIF(gifs[0].filename);
-}
-
-function setGIF(gif) {
-  sendSlowlyCommand("pg" + gif);
-  console.log({ gif });
-}
-
-async function getSchedule(pixels) {
-  console.table(pixels.parameters.slice(78));
-  const parameters = pixels.parameters.slice(78);
-  const lines = [];
-  const dayNight = { 1: "Day", 2: "Night", 3: "Day and Night" };
-  lines.push(
-    "On during: " +
-      (dayNight[parameters[1].value] ? dayNight[parameters[1].value] : "Never")
-  );
-  lines.push("Sunset offset: " + parameters[2].value + " minutes");
-  lines.push("Sunrise offset: " + parameters[3].value + " minutes");
-  for (let i = 4; i < 12; i++) {
-    const value = parameters[i].value;
-    const label = "C" + String.fromCharCode(i + 65);
-    if (value < 0) {
-      lines.push(label + ": No action");
-    } else {
-      const intensity = value & 255;
-      const minutes = (value >> 8) * 15;
-      const hours = Math.floor(minutes / 60);
-      const minutesLeft = minutes % 60;
-      lines.push(
-        label + `: At ${hours}h${minutesLeft}m, intensity ${intensity}`
-      );
-    }
-  }
-  document.getElementById("result").value = lines.join("\n");
-}
-
-async function setServo1(status) {
-  const settings = await getParameters();
-  const off = settings[19];
-  const on = settings[20];
-  sendSlowlyCommand("I" + (status ? on : off));
-}
-
-async function demoFunction(functionStr) {
-  document.getElementById("functionStr").value = functionStr;
-  sendFunction();
-}
-async function sendFunction() {
-  const functionStr = document.getElementById("functionStr").value;
-  const results = [];
-  for (let server of servers) {
-    const response = await fetch(
-      server + "function" + "?value=" + encodeURIComponent(functionStr)
-    );
-    results.push(await response.text());
-  }
-  document.getElementById("result").value = results.join("\n");
-}
-function hexToRGB(value) {
-  return value.match(/[A-Za-z0-9]{2}/g).map((v) => parseInt(v, 16));
-}
-
-function colorHexTo12(value) {
-  const rgb = hexToRGB(value);
-  const color =
-    ((rgb[0] >> 4) << 8) + ((rgb[1] >> 4) << 4) + ((rgb[2] >> 4) << 0);
-  return color;
-}
-
-async function delay(millis) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, millis);
-  });
+/** The color model that looks most like a color of 3 times 8 bits. */
+function getClosestModel([red, green, blue]) {
+  const max = Math.max(red, green, blue);
+  const range = max - Math.min(red, green, blue);
+  if (max === 0) return BLACK_MODEL;
+  if (range < max / 2) return WHITE_MODEL;
+  let hue;
+  if (max === red) hue = (60 * (green - blue)) / range;
+  else if (max === green) hue = 120 + (60 * (blue - red)) / range;
+  else hue = 240 + (60 * (red - green)) / range;
+  if (hue < 0) hue += 360;
+  return HUE_MODELS.find(([highest]) => hue <= highest)[1];
 }

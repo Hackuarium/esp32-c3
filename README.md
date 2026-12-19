@@ -123,6 +123,33 @@ npm i --global loadtest
 loadtest -n 1000 -c 4 http://square.patiny.com/command/A
 ```
 
+## Christmas page
+
+`data/pixels/line.html` controls the Christmas lights. It is served by the
+devices themselves, and by https://2026.patiny.com for everybody else. Its
+address says where the commands go:
+
+| Parameter | Meaning |
+| --- | --- |
+| `servers` | Devices to control, this one by default. The settings are read from the first one. |
+| `mqttServers`, `mqttTopics` | Publish the changes there instead. Hides what is reserved to the owner. |
+| `advanced=true` | Shows every control, even with an MQTT server. |
+
+There is no build step: edit the files and reload. The presets are in
+`presets.js`, the colors in `colors.js`. A command must stay under 90
+characters, and the name of a file short (SPIFFS takes 31 characters, folder
+included).
+
+The test opens the page in a browser with imaginary lights, so it changes
+nothing on the real ones:
+
+```bash
+cd tools/pixels-page
+npm ci
+npx playwright install chromium
+npm test
+```
+
 ## Setup
 
 BZ: Layout model

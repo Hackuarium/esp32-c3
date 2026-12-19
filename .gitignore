@@ -7,3 +7,5 @@
 images/weather/node_modules
 __pycache__
 .claude
+tools/pixels-page/node_modules
+tools/pixels-page/test-results
